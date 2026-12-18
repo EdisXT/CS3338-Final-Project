@@ -1,0 +1,304 @@
+
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{0B4F7A}
+\definecolor{teal}{HTML}{147D80}
+\definecolor{pale}{HTML}{EAF4FB}
+\definecolor{lightblue}{HTML}{EAF4FB}
+\definecolor{lightgreen}{HTML}{EAF7F3}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{navy}{Aqua Robotics | CS3338}}
+\fancyhead[R]{\small Group 7}
+\fancyfoot[L]{\small Fall 2026 | Design simulation}
+\fancyfoot[R]{\small\thepage}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\linkrepo}{\url{https://github.com/EdisXT/CS3338-Final-Project}}
+\newcommand{\linkjira}{\url{https://calstatela-cs-3338-fall-2026.atlassian.net/jira/software/projects/AQUA/boards/68/backlog}}
+\usepackage{graphicx}
+\begin{document}
+
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{0.8in}
+{\color{teal}\rule{\linewidth}{3pt}}\\[12pt]
+{\large\bfseries\color{navy} CS3338 SOFTWARE ENGINEERING | GROUP 7}\\[24pt]
+{\Huge\bfseries\color{navy} Software Requirements Specification}\\[12pt]
+{\Large Robot Directional Control System}\\[5pt]
+{\large Aqua Robotics}\\[14pt]
+{\color{teal}\rule{\linewidth}{1pt}}\\[18pt]
+Original requirements retained; supplemented with required document structure, interface requirements and legal/ethical considerations.
+\vfill
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\textbf{Original author} & Juan Cardenas II; formatting supplements by Edis Aviles \\
+\textbf{Team} & Edis Aviles and Juan Cardenas II \\
+\textbf{Instructor} & Jesse Gonzalez \\
+\textbf{Institution} & California State University, Los Angeles \\
+\textbf{Term} & Fall 2026 \\
+\textbf{Project status} & Documentation and simulated design only \\
+\end{tabularx}
+
+\vspace{0.35in}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+\section*{Versions Table}
+\addcontentsline{toc}{section}{Versions Table}
+\textit{The following reconstructs the proposed six-month design milestones in a single consolidated document. It is a revision plan, not evidence of dated implementation or execution.}
+
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule Version & Snapshot & Design change \\ \midrule
+1.0 & 1 / Start & Scope, users, system boundaries and high-level requirements. \\
+1.1 & 2 / Checkpoint 1 & Authentication, access, account privacy and session requirements. \\
+1.2 & 3 / Checkpoint 2 & Directional commands, authorization, connection and feedback requirements. \\
+1.3 & 4 / Due date & Safety, privacy, external interfaces and final acceptance criteria. \\
+\bottomrule
+\end{tabularx}
+
+
+\section{Document Purpose}
+This Software Requirements Specification (SRS) describes what the Robot Directional Control System is expected to accomplish from the perspective of the people who would use, review, and maintain the project concept. The project is intentionally documentation-focused: it does not include a coded implementation. Instead, the purpose of this SRS is to define the expected behavior, user experience, safety expectations, access rules, and information flow for a future system.
+
+The companion Software Design Document (SDD) explains how the system is conceptually organized and why the major design choices were made. Together, the SRS and SDD describe a complete software-engineering thought process without presenting source code or implementation-specific technology.
+
+\section{Intended Audience}
+The intended audience is the project team, the course instructor, future developers and testers. This document specifies required behavior; candidate implementation technologies are described in the SDD and Design Specification.
+
+\section{Project Vision}
+The project began with a simple question: \emph{How could a person securely control a robot using straightforward directional buttons without exposing the robot directly to anyone who opens the control page?}
+
+From that question, the system vision became a controlled workflow in which a registered user first proves their identity, then reaches a protected control interface, and only then can send approved movement requests. The system should make the robot easy to understand and operate while keeping access, safety, and user feedback visible at every step.
+
+\section{System Scope}
+The proposed Robot Directional Control System shall support the following high-level capabilities:
+
+\begin{itemize}[leftmargin=*]
+    \item A registered user can identify themselves with an email address and password.
+    \item Only an authenticated user can reach the robot-control interface.
+    \item The control interface provides Forward, Backward, Left, Right, and Stop actions.
+    \item User requests pass through a security and authorization boundary before reaching the robot.
+    \item The robot controller receives only approved commands.
+    \item The robot hardware carries out the approved movement or stop action.
+    \item The user receives visible status, success, failure, or connection feedback.
+    \item User account information is kept separate from direct robot control.
+\end{itemize}
+
+The project does not require autonomous navigation, live video, speed control, multiple robots, advanced role management, or any coded implementation.
+
+\section{High-Level Workflow}
+The requirements in this document follow the same workflow used in the project diagram.
+
+\begin{center}
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[
+    node distance=0.55cm,
+    every node/.style={font=\small},
+    box/.style={draw=navy, rounded corners=3pt, thick, align=center, minimum height=1.1cm, text width=2.55cm, fill=lightblue},
+    greenbox/.style={draw=teal, rounded corners=3pt, thick, align=center, minimum height=1.1cm, text width=2.55cm, fill=lightgreen},
+    arrow/.style={-{Latex[length=2.5mm]}, thick, draw=navy}
+]
+\node[box] (user) {Registered User\\Email + Password};
+\node[box, right=of user] (ui) {Frontend UI/UX\\Login + Controls};
+\node[box, right=of ui] (security) {Security / Authorization\\Boundary};
+\node[box, right=of security] (controller) {Robot Controller\\Hardware Bridge};
+\node[greenbox, right=of controller] (robot) {Robot Motors\\Hardware};
+\draw[arrow] (user) -- (ui);
+\draw[arrow] (ui) -- (security);
+\draw[arrow] (security) -- (controller);
+\draw[arrow] (controller) -- (robot);
+\end{tikzpicture}}
+\end{center}
+
+Supporting this main path are two important side flows: the security boundary verifies user account information before allowing protected control, and the system returns connection/status feedback back to the user interface.
+
+\section{Users and Access}
+
+\subsection{Registered and Authenticated User}
+A registered user is the intended operator of the robot. After successful authentication, this user is allowed to reach the protected robot-control interface and use the available movement controls.
+
+\subsection{Unauthenticated User}
+An unauthenticated user shall not be allowed to control the robot. The only intended entry point is the login experience. If authentication fails or expires, protected control must remain unavailable.
+
+\section{Functional Requirements}
+
+\subsection{Authentication and Entry}
+\begin{enumerate}[label=FR-\arabic*:, leftmargin=1.25in]
+    \item The system shall provide a login experience containing an email field, a password field, and a login action.
+    \item The system shall check the submitted credentials against the registered user information.
+    \item Valid credentials shall allow the user to continue to the protected robot-control page.
+    \item Invalid credentials shall deny access and show a clear, non-specific authentication error.
+    \item Empty required fields shall produce visible validation feedback.
+    \item The user shall be able to log out, after which protected control shall no longer be available.
+    \item If the user's authenticated state is no longer valid, the user shall be required to authenticate again.
+\end{enumerate}
+
+\subsection{Protected Robot Control}
+\begin{enumerate}[label=FR-\arabic*:, leftmargin=1.25in, resume]
+    \item The robot-control page shall be available only to an authenticated user.
+    \item The control page shall include Forward, Backward, Left, Right, Stop, and Logout controls.
+    \item Selecting Forward shall represent a request for forward robot movement.
+    \item Selecting Backward shall represent a request for backward robot movement.
+    \item Selecting Left shall represent a request for a left turn or leftward movement.
+    \item Selecting Right shall represent a request for a right turn or rightward movement.
+    \item Selecting Stop shall represent an immediate request to stop movement.
+    \item The system shall allow only the five approved robot commands: FORWARD, BACKWARD, LEFT, RIGHT, and STOP.
+    \item Every movement request shall pass through the security/authorization boundary before reaching the robot controller.
+\end{enumerate}
+
+\subsection{Status and Feedback}
+\begin{enumerate}[label=FR-\arabic*:, leftmargin=1.25in, resume]
+    \item The user interface shall show whether the robot is connected or unavailable.
+    \item The user shall receive visible confirmation when a command is accepted.
+    \item The user shall receive visible feedback when a command is rejected or fails.
+    \item If the robot is disconnected, the interface shall make that condition clear and shall not imply that movement succeeded.
+    \item If a control request cannot be completed, the system shall report the problem to the user.
+    \item The Stop control shall remain prominent whenever the authenticated user is actively controlling a connected robot.
+\end{enumerate}
+
+\section{Information Requirements}
+The project concept includes user account information because the workflow requires authentication. The system is expected to maintain only the information needed to identify and authenticate a registered user.
+
+\begin{longtable}{|p{0.28\textwidth}|p{0.62\textwidth}|}
+\hline
+\textbf{Information} & \textbf{Requirement} \\
+\hline
+User Identifier & Each registered user should have a unique identifier. \\
+\hline
+Email Address & Each account should have a unique email address used for login. \\
+\hline
+Password Representation & A password should never be stored or displayed as readable plain text. \\
+\hline
+Account Creation Information & The project may retain basic account creation information for recordkeeping. \\
+\hline
+\end{longtable}
+
+The robot-control workflow does not require the user interface to expose account records to the robot hardware. Account information belongs to the authentication side of the system, while robot commands belong to the control side.
+
+\section{Security and Privacy Requirements}
+\begin{enumerate}[label=NFR-\arabic*:, leftmargin=1.35in]
+    \item Password information shall be protected and shall not be stored as readable plain text.
+    \item Robot-control access shall depend on successful authentication rather than on simply reaching a webpage.
+    \item Every protected robot command shall be checked at the security/authorization boundary.
+    \item The user interface shall not directly control the robot hardware.
+    \item Invalid or unknown robot commands shall not be passed to the robot controller.
+    \item Authentication shall expire or be removable through logout so that old access does not remain indefinitely.
+    \item The project shall distinguish account information from robot command information and expose only what is necessary to each part of the workflow.
+\end{enumerate}
+
+\section{Safety Requirements}
+\begin{enumerate}[label=SR-\arabic*:, leftmargin=1.25in]
+    \item The Stop action shall be treated as the most important user control during robot operation.
+    \item A failed or uncertain robot-control condition should result in a safe stopped condition whenever possible.
+    \item A disconnected robot shall not be shown as though it successfully received a movement request.
+    \item The user should receive immediate feedback when the robot cannot safely carry out a request.
+\end{enumerate}
+
+\section{Usability Requirements}
+\begin{itemize}[leftmargin=*]
+    \item Directional controls should be easy to recognize and clearly labeled.
+    \item Stop should be visually easy to locate.
+    \item Authentication errors, connection problems, and command results should be understandable without technical language.
+    \item The control page should show only the information needed to operate the robot confidently.
+    \item An unauthenticated user should never be shown a screen that suggests robot control is available.
+\end{itemize}
+
+\section{External Interface Requirements}
+\subsection{User Interface}
+The public login page presents email, password, Login and validation feedback. The authenticated control page presents the five directional actions, Logout, connection status and command feedback. Stop must remain prominent. The interface must not imply verified movement or stopping when the hardware state is unknown.
+\subsection{Software Interfaces}
+The frontend exchanges authentication and protected command requests with the backend. Only the authentication service may access account records; the controller accepts approved command requests from the backend and returns status and results. The database, controller and hardware must not accept direct requests from the user's browser. Specific APIs and packages are proposed in the SDD; they are not implemented.
+\subsection{Hardware Interface}
+The controller translates approved requests into robot-specific motor actions and reports available acknowledgments and connection state. The exact driver and physical interface are undecided and must be validated before deployment.
+
+\section{Legal and Ethical Considerations}
+The system should collect only necessary account data, protect credentials against disclosure, restrict access to authorized operators, and avoid exposing account data to robot hardware. Access and retention policies must be defined before any real deployment. Physical safety is a priority: no interface should falsely claim a robot is stopped or moving when the state is unknown. A real deployment requires a review of applicable privacy obligations, operating conditions, physical safety and emergency procedures. No real users' credentials or robot data were collected for this design simulation.
+
+\section{Constraints and Boundaries}
+This SRS defines a conceptual system rather than a coded application. Therefore:
+
+\begin{itemize}[leftmargin=*]
+    \item no programming language, framework, library, or implementation technology is required;
+    \item no specific network endpoint or protocol is required;
+    \item no physical robot model is required;
+    \item no database product is required;
+    \item the workflow and access rules are more important than implementation details;
+    \item the design must continue to preserve the separation between user interface, security/authorization, user account information, robot controller, and robot hardware.
+\end{itemize}
+
+\section{Acceptance Criteria}
+The project requirements are satisfied at the design/documentation level when the planned system clearly demonstrates all of the following:
+
+\begin{enumerate}[leftmargin=*]
+    \item A registered user begins at a login interface.
+    \item Invalid or missing credentials do not grant control access.
+    \item Valid authentication leads to the protected robot-control interface.
+    \item The interface includes Forward, Backward, Left, Right, Stop, and Logout.
+    \item Every robot command passes through an authorization/security check.
+    \item Only approved commands are allowed to continue to the robot controller.
+    \item The robot controller is conceptually separate from the user interface.
+    \item User account information is used for authentication and is not exposed directly to the robot hardware.
+    \item The user receives connection, success, failure, or error feedback.
+    \item The Stop action remains central to safe operation.
+\end{enumerate}
+
+\section{Requirements Traceability to the Workflow Diagram}
+\begin{longtable}{|p{0.25\textwidth}|p{0.29\textwidth}|p{0.36\textwidth}|}
+\hline
+\textbf{Workflow Area} & \textbf{Primary Requirement Focus} & \textbf{Meaning in the Project} \\
+\hline
+Registered User & Authentication requirements & The user must prove identity before receiving robot-control access. \\
+\hline
+Frontend UI/UX & Login, controls, status feedback & The user interacts only with clear pages and controls, not directly with hardware. \\
+\hline
+Security / Authorization Boundary & Access control and command validation & Protected actions are checked before they continue through the workflow. \\
+\hline
+User Account Information & Identity verification & Account information supports login and remains separate from robot control. \\
+\hline
+Robot Controller & Approved command handling & Only authorized, valid commands are translated into robot actions. \\
+\hline
+Robot Hardware & Physical movement & The robot performs Forward, Backward, Left, Right, or Stop. \\
+\hline
+Feedback Loop & Status and error requirements & Results travel back to the UI so the user knows what happened. \\
+\hline
+\end{longtable}
+
+\section{Engineering Perspective}
+The most important lesson from defining these requirements was that the project is not just about drawing five directional buttons. The real system begins with trust: who is allowed to control the robot, what information is needed to establish that trust, and what must happen before a movement request reaches the hardware. Organizing the SRS around the workflow diagram made the project easier to explain because every requirement now has a visible place in the overall journey from user input to physical movement and back to user feedback.
+
+\section{Summary}
+The Robot Directional Control System is a documentation-based software-engineering project that defines a secure and understandable path from a registered user to a physical robot. The system concept requires authentication, protected directional controls, command validation, a separate robot-control layer, clear feedback, and safe stopping behavior. The SRS intentionally avoids code and technology-specific implementation details so that it describes \emph{what the system should accomplish} while remaining fully aligned with the project's workflow diagram.
+\section{Glossary}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule Acronym & Definition \\ \midrule
+SRS & Software Requirements Specification \\
+SDD & Software Design Document \\
+FR & Functional Requirement \\
+NFR & Nonfunctional Requirement \\
+SR & Safety Requirement \\
+UI / UX & User Interface / User Experience \\
+API & Application Programming Interface \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

@@ -1,0 +1,441 @@
+
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{0B4F7A}
+\definecolor{teal}{HTML}{147D80}
+\definecolor{pale}{HTML}{EAF4FB}
+\definecolor{lightblue}{HTML}{EAF4FB}
+\definecolor{lightgreen}{HTML}{EAF7F3}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{navy}{Aqua Robotics | CS3338}}
+\fancyhead[R]{\small Group 7}
+\fancyfoot[L]{\small Fall 2026 | Design simulation}
+\fancyfoot[R]{\small\thepage}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\linkrepo}{\url{https://github.com/EdisXT/CS3338-Final-Project}}
+\newcommand{\linkjira}{\url{https://calstatela-cs-3338-fall-2026.atlassian.net/jira/software/projects/AQUA/boards/68/backlog}}
+\usepackage{graphicx}
+\begin{document}
+
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{0.8in}
+{\color{teal}\rule{\linewidth}{3pt}}\\[12pt]
+{\large\bfseries\color{navy} CS3338 SOFTWARE ENGINEERING | GROUP 7}\\[24pt]
+{\Huge\bfseries\color{navy} Software Design Document}\\[12pt]
+{\Large Robot Directional Control System}\\[5pt]
+{\large Aqua Robotics}\\[14pt]
+{\color{teal}\rule{\linewidth}{1pt}}\\[18pt]
+Consolidated conceptual design with final planning and safety supplements. Original design retained; proposed snapshot revisions 1--4.
+\vfill
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\textbf{Original author} & Juan Cardenas II; supplements by Edis Aviles \\
+\textbf{Team} & Edis Aviles and Juan Cardenas II \\
+\textbf{Instructor} & Jesse Gonzalez \\
+\textbf{Institution} & California State University, Los Angeles \\
+\textbf{Term} & Fall 2026 \\
+\textbf{Project status} & Documentation and simulated design only \\
+\end{tabularx}
+
+\vspace{0.35in}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+\section*{Versions Table}
+\addcontentsline{toc}{section}{Versions Table}
+\textit{The following reconstructs the proposed six-month design milestones in a single consolidated document. It is a revision plan, not evidence of dated implementation or execution.}
+
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule Version & Snapshot & Design change \\ \midrule
+1.0 & 1 / Start & Baseline scope, layered workflow, core tooling, roles and directional UI. \\
+1.1 & 2 / Checkpoint 1 & Add authentication, protected access, account data and session handling. \\
+1.2 & 3 / Checkpoint 2 & Add robot command validation, controller bridge, connection and result feedback. \\
+1.3 & 4 / Due date & Consolidate safe-stop behavior, error handling and final review; record future work. \\
+\bottomrule
+\end{tabularx}
+
+
+\section{Design Intent}
+The intended audience includes the project team, instructor, future developers and testers. The design describes a single proposed robot; the detailed hardware model remains to be selected. 
+This Software Design Document (SDD) explains the design of the Robot Directional Control System as a software-engineering concept rather than as a coded product. There is no programming implementation in this project. The purpose of the design is to show how the system would be organized, how information and responsibility move through it, and why each part of the workflow exists.
+
+The project is presented as an engineering journey: beginning with a simple user goal, identifying the risks that appear when a physical robot is controlled remotely, separating responsibilities into understandable parts, and arriving at a workflow that is secure, usable, and easy to explain.
+
+\section{How the Design Evolved}
+The original idea was straightforward: allow a person to move a robot using directional buttons. At first, the most visible part of the project was the user interface---Forward, Backward, Left, Right, and Stop.
+
+Thinking through the design more carefully revealed that the buttons were only the final user-facing step. A complete system also had to answer several engineering questions:
+
+\begin{itemize}[leftmargin=*]
+    \item Who is allowed to control the robot?
+    \item How does the system know that the person is authorized?
+    \item Where should user account information be handled?
+    \item Should the user interface be allowed to communicate directly with the robot?
+    \item What happens when the robot is disconnected or a command fails?
+    \item How does the user know whether the robot actually received the request?
+    \item What should happen when safety requires an immediate stop?
+\end{itemize}
+
+These questions led to a layered design in which the user interface, security boundary, account information, robot controller, and physical robot each have a separate responsibility.
+
+\section{High-Level Workflow}
+The final design follows the same project workflow from the diagram.
+
+\begin{center}
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[
+    node distance=0.55cm,
+    every node/.style={font=\small},
+    box/.style={draw=navy, rounded corners=3pt, thick, align=center, minimum height=1.1cm, text width=2.55cm, fill=lightblue},
+    greenbox/.style={draw=teal, rounded corners=3pt, thick, align=center, minimum height=1.1cm, text width=2.55cm, fill=lightgreen},
+    arrow/.style={-{Latex[length=2.5mm]}, thick, draw=navy}
+]
+\node[box] (user) {Registered User\\Email + Password};
+\node[box, right=of user] (ui) {Frontend UI/UX\\Login + Controls};
+\node[box, right=of ui] (security) {Security / Authorization\\Boundary};
+\node[box, right=of security] (controller) {Robot Controller\\Hardware Bridge};
+\node[greenbox, right=of controller] (robot) {Robot Motors\\Hardware};
+\draw[arrow] (user) -- (ui);
+\draw[arrow] (ui) -- (security);
+\draw[arrow] (security) -- (controller);
+\draw[arrow] (controller) -- (robot);
+\end{tikzpicture}}
+\end{center}
+
+The main path can be summarized as:
+
+\begin{center}
+\textbf{User $\rightarrow$ UI/UX $\rightarrow$ Security Check $\rightarrow$ Robot Controller $\rightarrow$ Robot Hardware}
+\end{center}
+
+Two supporting flows complete the design:
+
+\begin{itemize}[leftmargin=*]
+    \item the security boundary checks user account information before protected control is allowed; and
+    \item connection, success, failure, and error information travels back toward the user interface so the operator always knows the current state.
+\end{itemize}
+
+\section{Design Principle: Separate Responsibilities}
+A central design decision is that no single part of the system should do everything. Separating responsibilities makes the project easier to reason about and safer to operate.
+
+\begin{longtable}{|p{0.27\textwidth}|p{0.63\textwidth}|}
+\hline
+\textbf{Design Area} & \textbf{Responsibility} \\
+\hline
+Registered User & Provides identity information and chooses robot actions. \\
+\hline
+Frontend UI/UX & Presents login, directional controls, status, and errors in a clear way. \\
+\hline
+Security / Authorization Boundary & Decides whether the user is allowed to continue and whether a requested command is acceptable. \\
+\hline
+User Account Information & Supports identity verification while remaining separate from robot hardware. \\
+\hline
+Robot Controller / Hardware Bridge & Receives approved commands and converts them into the meaning needed by the physical robot. \\
+\hline
+Robot Motors / Hardware & Performs the physical movement or stop action. \\
+\hline
+Feedback Path & Returns connection, success, failure, or error information to the user. \\
+\hline
+\end{longtable}
+
+\section{User Experience Design}
+
+\subsection{Login Experience}
+The login page is designed as the controlled entry point into the project. It should be simple and focused, containing only what the user needs to prove identity:
+
+\begin{itemize}[leftmargin=*]
+    \item email address,
+    \item password,
+    \item login action, and
+    \item a clear place for validation or authentication feedback.
+\end{itemize}
+
+The design intentionally avoids showing robot controls before authentication. This makes the access rule visible to the user instead of treating security as something hidden in the background.
+
+\subsection{Robot Control Experience}
+After successful authentication, the user reaches a protected control page. The controls are arranged around a small and understandable action set:
+
+\begin{itemize}[leftmargin=*]
+    \item Forward,
+    \item Backward,
+    \item Left,
+    \item Right,
+    \item Stop,
+    \item Logout, and
+    \item robot connection/status feedback.
+\end{itemize}
+
+The design gives Stop special importance. When a physical object is moving, the user should not have to search for the action that returns the system to a safe state.
+
+\section{Security and Access Design}
+The security boundary sits between the user interface and the robot-control side of the workflow. This was one of the most important design choices in the project.
+
+The user interface is not treated as proof that a person is allowed to control the robot. Instead, every protected action conceptually passes through the authorization boundary. This prevents the design from depending only on what is visible on the screen.
+
+The access model is intentionally simple:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Unauthenticated user:} login page only.
+    \item \textbf{Authenticated user:} protected control page and approved robot commands.
+\end{itemize}
+
+User account information is used only where identity needs to be checked. The robot hardware does not need to know the user's password or account record. It only needs to receive an approved command after the earlier checks have already been completed.
+
+\section{User Account Information Design}
+The workflow diagram includes a user account data area because authentication requires some record of registered users. At a conceptual level, the project needs:
+
+\begin{itemize}[leftmargin=*]
+    \item a unique user identity,
+    \item a unique email address,
+    \item a protected password representation, and
+    \item basic account record information.
+\end{itemize}
+
+This information belongs to the authentication portion of the workflow. It should not travel farther through the system than necessary. Once the user has been authenticated, the robot-control side only needs to know that the request is approved.
+
+\section{Robot Command Design}
+The command design is intentionally small and fixed:
+
+\begin{center}
+\textbf{FORWARD \quad BACKWARD \quad LEFT \quad RIGHT \quad STOP}
+\end{center}
+
+A fixed command set makes the system easier to understand and safer to reason about. Any request outside this list should be treated as invalid and should stop at the security/control boundary rather than reaching the robot.
+
+The robot controller acts as a conceptual translator between the software side and the physical side. The user thinks in terms of ``Forward'' or ``Left.'' The physical robot ultimately needs motor behavior. The controller exists to keep those two concerns separate.
+
+\section{Feedback and Error Design}
+The workflow is not complete when a command leaves the user interface. The design includes a return path so the user can understand what happened.
+
+The interface should be able to communicate at least the following states:
+
+\begin{itemize}[leftmargin=*]
+    \item authenticated / not authenticated,
+    \item robot connected / robot unavailable,
+    \item command accepted,
+    \item command rejected,
+    \item command failed, and
+    \item logged out / session no longer active.
+\end{itemize}
+
+This feedback matters because a physical robot creates uncertainty that a normal webpage may not. A user should never have to guess whether the robot actually received a movement request.
+
+\section{Safety Design}
+The project treats safety as part of the normal workflow rather than as an extra feature.
+
+\begin{itemize}[leftmargin=*]
+    \item Stop is always part of the main control set.
+    \item Invalid commands do not continue to the robot controller.
+    \item A disconnected robot is shown as disconnected rather than as successful.
+    \item A failed command should lead to a clear warning and, when possible, a stopped condition.
+    \item The user interface should make the current robot status easy to understand before another movement is requested.
+\end{itemize}
+
+The key idea is that safe behavior should follow naturally from the way the system is organized.
+
+\section{Information Flow and Access}
+The project can be understood through three different kinds of information moving through the workflow.
+
+\subsection{Identity Information}
+Identity information begins with the user and moves through the login interface to the security/account side of the system. Its purpose is to decide whether access should be granted.
+
+\subsection{Robot Command Information}
+A robot command begins only after the user reaches the protected control page. It moves from the UI/UX layer to the security boundary, then to the robot controller, and finally to the hardware.
+
+\subsection{Status Information}
+Status moves in the opposite direction. The robot/controller side reports connection and command results, which travel back through the system to the user interface.
+
+This separation answers the assignment question of ``where their data goes and what has access'':
+
+\begin{itemize}[leftmargin=*]
+    \item account information is used by the authentication side;
+    \item the user interface receives only the information needed to display access and status;
+    \item the robot controller receives approved robot commands;
+    \item the physical robot receives only the movement meaning required to act;
+    \item the user receives status and error feedback rather than internal account details.
+\end{itemize}
+
+\section{What Is Intentionally Not Part of the Design}
+Because this project has no coding implementation, the original conceptual design does not prescribe mandatory implementation choices for:
+
+\begin{itemize}[leftmargin=*]
+    \item programming languages,
+    \item web frameworks,
+    \item backend frameworks,
+    \item specific network endpoints,
+    \item software packages or dependencies,
+    \item container technology,
+    \item database products,
+    \item source-code folder structures, or
+    \item hardware-specific programming libraries.
+\end{itemize}
+
+These would be implementation decisions for a later project phase. The proposed technology choices below are candidates for planning and the Docker Compose deliverable, not a deployed implementation. The current design is concerned with responsibilities, access, information flow, user experience, and safety.
+
+\section{Design Validation}
+Even without code, the design can be reviewed against realistic scenarios.
+
+\begin{longtable}{|p{0.30\textwidth}|p{0.58\textwidth}|}
+\hline
+\textbf{Scenario} & \textbf{Expected Design Behavior} \\
+\hline
+Correct login & User is allowed to continue to the protected control page. \\
+\hline
+Incorrect login & User remains outside protected control and receives an error. \\
+\hline
+Unauthenticated control attempt & Request stops at the access boundary. \\
+\hline
+Forward selected & Approved request travels through the security boundary to the robot controller. \\
+\hline
+Invalid command & Request is rejected before reaching the robot hardware. \\
+\hline
+Robot disconnected & User sees that the robot is unavailable and does not receive false success feedback. \\
+\hline
+Stop selected & Stop is treated as the highest-priority user action for returning the robot to a safe state. \\
+\hline
+Logout & Protected robot control is no longer available to that user session. \\
+\hline
+\end{longtable}
+
+\section{Tradeoffs and Design Decisions}
+Several design decisions involve tradeoffs.
+
+\subsection{Simplicity vs. Features}
+The project limits robot control to five actions. This makes the design easier to understand and explain, but it intentionally leaves out more advanced features such as variable speed or autonomous movement.
+
+\subsection{Convenience vs. Access Control}
+Requiring authentication adds an extra step before the user can move the robot. That small inconvenience is accepted because direct access to physical movement creates a stronger need for control and accountability.
+
+\subsection{Separation vs. Directness}
+Allowing the user interface to control the robot directly would make the conceptual path shorter, but it would weaken the security model. The design therefore uses a separate authorization boundary and robot controller even though that creates more stages in the workflow.
+
+\section{Engineering Reflection}
+The biggest change in the design process was recognizing that the project is not really about buttons. The buttons are only the point where the user expresses intent. The more important engineering work is deciding what should happen before and after that intent.
+
+Before a command reaches the robot, the system needs confidence that the user is allowed to issue it and that the requested action is valid. After the command is sent, the user needs confidence that the system understood the request and knows the robot's state. That is why the final workflow includes authentication, authorization, account information, command validation, a hardware bridge, and a feedback loop.
+
+Thinking about the project this way made the design feel more like a real software-engineering system: not because code was written, but because responsibilities, risks, users, information, and boundaries were deliberately organized.
+
+\section{Summary}
+The Robot Directional Control System is designed as a high-level, no-code software-engineering project. Its architecture follows the project's workflow diagram: a registered user interacts with the UI/UX layer, protected actions pass through a security and authorization boundary, approved commands continue to a robot controller, and the robot hardware performs the physical action. User account information supports authentication, while connection and result feedback returns to the user interface. The design avoids implementation-specific technology and instead explains the reasoning, responsibilities, safety decisions, and information flow that define how the proposed system should work.
+
+\section{Proposed System Architecture and Deployment}
+The following final planning details supplement the original conceptual design without changing its component responsibilities.
+\subsection{Trust boundaries}
+The browser is untrusted. The backend is the authority for user access and command validation. The database remains on a private service network; the controller accepts requests from an authenticated internal service identity only. No user passwords or hashes are transmitted to the controller. The operator sees only sanitized messages and relevant robot status. The final physical control channel and emergency hardware controls require separate validation before real use.
+
+
+\subsection{Proposed deployment and interfaces}
+These are illustrative technology selections for the design simulation, not implementation requirements in the SRS. A future developer could run a React web frontend served by NGINX, a FastAPI backend, a PostgreSQL account database, and a Python controller bridge in separate services. Docker Compose would describe the services and their network and storage relationships; the physical robot remains outside the containers.
+
+\begin{tabularx}{\linewidth}{@{}p{0.34\linewidth}Y@{}}
+\toprule Service & Candidate dependency set \\ \midrule
+Frontend & Node.js, React, React DOM, Vite, NGINX (static serving and reverse proxy). \\
+Backend & Python, FastAPI, Uvicorn, Pydantic, SQLAlchemy, psycopg, pwdlib[argon2], PyJWT if signed tokens are selected. \\
+Account storage & PostgreSQL with a persistent volume and restricted backend access. \\
+Controller bridge & Python, FastAPI/Uvicorn for an internal adapter, HTTPX for service communication; motor driver dependency pending hardware selection. \\
+\bottomrule
+\end{tabularx}
+
+A production configuration would require TLS, securely supplied secrets, version pinning, health checks, resource limits and validated robot connectivity. The proposed API names below describe interface responsibilities; they are not live endpoints.
+
+\begin{tabularx}{\linewidth}{@{}p{0.37\linewidth}Y@{}}
+\toprule Interface & Request and response \\ \midrule
+\texttt{POST /auth/login} & Email and password; valid session or generic error. \\
+\texttt{POST /auth/logout} & End authenticated access and revoke the current session. \\
+\texttt{GET /robot/status} & Protected request; connection state and latest known result. \\
+\texttt{POST /robot/commands} & Protected command from the allowlist; acknowledgment, rejection or failure/unknown response. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Proposed account model}
+
+\begin{tabularx}{\linewidth}{@{}p{0.23\linewidth}p{0.23\linewidth}Y@{}}
+\toprule Attribute & Logical type & Constraint \\ \midrule
+user\_id & Identifier & Unique primary key. \\
+email & Text & Required, normalized and unique. \\
+password\_hash & Text & Required; one-way salted password hash, never returned. \\
+created\_at & Timestamp & Account creation record. \\
+\bottomrule
+\end{tabularx}
+
+Sessions conceptually expire and are invalidated on logout. If signed tokens are used, a short lifetime plus server-side revocation must enforce logout. The design does not require public account registration. Test accounts would be provisioned by an authorized administrator.
+
+
+
+\section{Final Safety and Session Clarifications}
+Logout must revoke the current session at the server, not merely hide the controls. When the robot is disconnected or status is unknown, the backend rejects new ordinary movement requests. A Stop request has priority over ordinary movement; an acknowledged request is not proof of physical stopping. If acknowledgment is unavailable, the interface shows unknown status. Controller-side timeout and physical emergency-stop behavior remain proposed safeguards pending hardware validation.
+\subsection{State and safety decisions}
+
+\begin{tabularx}{\linewidth}{@{}p{0.29\linewidth}Y@{}}
+\toprule Condition & Proposed system behavior \\ \midrule
+Unauthenticated / expired & Deny protected requests; prompt for sign-in. \\
+Connected, active session & Permit valid commands; display status and prominent Stop. \\
+Disconnected or timeout & Reject new motion; show unavailable/unknown; attempt fail-safe only where supported. \\
+Rejected or failed command & Report error; do not display confirmed movement; attempt stop where possible. \\
+Stop requested & Give priority over ordinary movement; report acknowledged stop or unknown. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Privacy and security}
+Use HTTPS when deployed, an approved password hashing algorithm, short-lived sessions, generic login errors, authorization and input checks on every protected request. Limit retention to necessary account data. Access to account storage is restricted to the backend. Do not store credentials in logs, repository files or robot messages. A real deployed system would need security and physical-safety reviews.
+
+\section{Requirements Traceability and Validation}
+
+\begin{tabularx}{\linewidth}{@{}p{0.29\linewidth}Y@{}}
+\toprule SRS identifiers & Design response / planned verification \\ \midrule
+FR-1--7, FR-8; NFR-1,2,6 & Login, password hash, protected access and expiry/logout; Snapshot 2 cases. \\
+FR-9--16; NFR-3--5 & Five controls, allowlist and trusted controller boundary; Snapshot 3 cases. \\
+FR-17--22; SR-1--4 & Status and feedback, disconnect and Stop behavior; Snapshot 3 and final safety review. \\
+NFR-7 & Database separated from command path; account privacy review. \\
+\bottomrule
+\end{tabularx}
+
+The test plan is a design-level scenario walkthrough using the SRS and workflow. A documented outcome may support a conceptual acceptance criterion; it cannot establish runtime correctness. Any real-system test requires a working implementation and a safe controlled environment.
+\section{Glossary}
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule Acronym & Definition \\ \midrule
+API & Application Programming Interface \\
+DB & Database \\
+FR / NFR / SR & Functional / Nonfunctional / Safety Requirement \\
+HTTPS & Hypertext Transfer Protocol Secure \\
+JWT & JSON Web Token \\
+SDD / SRS & Software Design Document / Software Requirements Specification \\
+UI / UX & User Interface / User Experience \\
+TLS & Transport Layer Security \\
+\bottomrule
+\end{tabularx}
+
+\section{References}
+\begin{itemize}
+\item Juan Cardenas II, \emph{Software Requirements Specification: Robot Directional Control System} (provided project draft).
+\item Juan Cardenas II, \emph{Software Design Document: Robot Directional Control System} (initial draft), and project workflow diagram (provided).
+\item CS3338 Final Project assignment and presentation rubric, Fall 2026.
+\item Group repository: \linkrepo.
+\item Group Jira board: \linkjira.
+\end{itemize}
+
+\end{document}

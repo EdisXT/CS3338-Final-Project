@@ -1,0 +1,49 @@
+# Aqua Robotics — proposed architecture only.
+# No application images exist; this file is a planning artifact, NOT a runnable deployment.
+# Intended bases for future images: Node.js / NGINX frontend, Python backend/bridge.
+# Real credentials, TLS and hardware access require a separately validated deployment.
+services:
+  frontend:
+    image: aqua-frontend:planned
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+    networks: [web]
+  backend:
+    image: aqua-backend:planned
+    environment:
+      DB_HOST: db
+      DB_NAME: aqua
+      DB_USER: aqua
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Set via secure configuration}"
+      SESSION_SECRET: "${SESSION_SECRET:?Set via secure configuration}"
+      CONTROLLER_URL: http://controller:8001
+      CONTROLLER_SERVICE_SECRET: "${CONTROLLER_SERVICE_SECRET:?Set via secure configuration}"
+    depends_on:
+      - db
+      - controller
+    networks: [web, data, control]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aqua
+      POSTGRES_USER: aqua
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set via secure configuration}"
+    volumes:
+      - account_data:/var/lib/postgresql/data
+    networks: [data]
+  controller:
+    image: aqua-controller:planned
+    environment:
+      CONTROLLER_SERVICE_SECRET: "${CONTROLLER_SERVICE_SECRET:?Set via secure configuration}"
+    networks: [control]
+    # Future hardware access requires robot-specific driver and a validated interface.
+networks:
+  web: {}
+  data:
+    internal: true
+  control:
+    internal: true
+volumes:
+  account_data: {}
